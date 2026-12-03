@@ -1,0 +1,7 @@
+dot_config/nvim/plugin/packer-compiled.lua
+
+# fish: only track config.fish; everything else (fisher plugins,
+# completions, functions, conf.d, fish_variables) is generated/managed
+# locally and shouldn't be synced by chezmoi
+dot_config/fish/*
+!dot_config/fish/config.fish

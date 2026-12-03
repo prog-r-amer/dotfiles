@@ -13,7 +13,6 @@ set -gx EDITOR nvim
 alias jb="just build"
 alias se="sudoedit"
 direnv hook fish | source
-pyenv init - | source
 set -gx EMSDK_QUIET 1
 
 if test -e "$HOME/emsdk/emsdk_env.fish"
@@ -21,3 +20,4 @@ if test -e "$HOME/emsdk/emsdk_env.fish"
 end
 
 set --universal nvm_default_version lts
+eval "$(keychain --eval --quiet ~/.ssh/id_ed25519)"
