@@ -1,0 +1,4 @@
+#!/bin/bash
+# keyd config hash: {{ include "etc/keyd/default.conf" | sha256sum }}
+set -e
+sudo install -Dm644 "{{ .chezmoi.sourceDir }}/etc/keyd/default.conf" /etc/keyd/default.conf
