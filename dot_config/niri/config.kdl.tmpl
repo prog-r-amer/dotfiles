@@ -1,3 +1,4 @@
+{{- $is_work := stat "/run/systemd/system" -}}
 input {
     keyboard {
         xkb {
@@ -6,6 +7,12 @@ input {
         }
     }
 }
+{{- if $is_work }}
+
+output "eDP-1" {
+	off
+}
+{{- end }}
 
 output "HDMI-A-2" {
     mode "1920x1080@60.000000"
@@ -22,13 +29,20 @@ output "DP-2" {
     position x=0 y=0
 }
 
-workspace "rest" {
+workspace "one" {
 	open-on-output "DP-2"
 }
 
-workspace "gaming" {
+workspace "two" {
     open-on-output "DP-2"
 }
+
+{{- if $is_work }}
+
+workspace "three" {
+    open-on-output "DP-2"
+}
+{{- end }}
 
 layout {
     gaps 16
@@ -43,24 +57,27 @@ layout {
         inactive-color "#505050"
     }
     struts {
-        // left 64
-        // right 64
+		  {{- if not $is_work }}
         top 30
+		  {{- end }}
         // bottom 64
     }
 }
 spawn-at-startup "/home/pingutz/.local/bin/pingi-ev"
+{{- if $is_work }}
+spawn-at-startup "noctalia"
+{{- else }}
 spawn-at-startup "pipewire"
 spawn-at-startup "dunst"
 spawn-at-startup "eww" "daemon"
 spawn-at-startup "eww" "open" "bar" "--screen" "0" "--id" "0"
 spawn-at-startup "eww" "open" "bar" "--screen" "1" "--id" "1"
-spawn-at-startup "xwayland-satellite";
+{{- end }}
 screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
 
 window-rule {
     match app-id=r#"dota2"#
-    open-on-workspace "gaming"
+    open-on-workspace "two"
 }
 
 window-rule {
@@ -72,6 +89,13 @@ window-rule {
 	match app-id="discord"
 	open-on-output "HDMI-A-2"
 }
+{{- if $is_work }}
+
+window-rule {
+	match app-id="bruno"
+	open-on-workspace "three"
+}
+{{- end }}
 
 binds {
     // Suggested binds for running programs: terminal, app launcher, screen locker.
@@ -115,14 +139,17 @@ binds {
     Mod+Ctrl+WheelScrollRight { move-column-right; }
     Mod+Ctrl+WheelScrollLeft  { move-column-left; }
 
-    Mod+1 { focus-workspace "rest"; }
-    Mod+2 { focus-workspace "gaming"; }
+    Mod+1 { focus-workspace "one"; }
+    Mod+2 { focus-workspace "two"; }
+{{- if $is_work }}
+    Mod+3 { focus-workspace "three"; }
+{{- end }}
     Mod+R { switch-preset-column-width; }
     Mod+Shift+R { switch-preset-window-height; }
     Mod+F { maximize-column; }
     Mod+Shift+F { fullscreen-window; }
     Mod+C { center-column; }
-	 Mod+Period { move-window-to-workspace "rest"; }
+	 Mod+Period { move-window-to-workspace "one"; }
     Print { screenshot; }
     Ctrl+Print { screenshot-screen; }
     Mod+Print { screenshot-window; }
