@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+XBEL="${XDG_DATA_HOME:-$HOME/.local/share}/recently-used.xbel"
+[[ -f "$XBEL" ]] || exit 0
+
+choice="$(
+  python3 - "$XBEL" <<'EOF' | fuzzel -d -p "Recent: "
+import sys, xml.etree.ElementTree as ET
+from urllib.parse import unquote, urlparse
+
+tree = ET.parse(sys.argv[1])
+root = tree.getroot()
+entries = []
+
+for bm in root.findall("bookmark"):
+    href = bm.attrib.get("href", "")
+    if not href.startswith("file://"):
+        continue
+    modified = bm.attrib.get("modified", "")
+    path = unquote(urlparse(href).path)
+    entries.append((modified, path))
+
+# Most recently modified first, deduplicated while preserving order
+entries.sort(key=lambda x: x[0], reverse=True)
+seen = set()
+for _, path in entries:
+    if path not in seen:
+        seen.add(path)
+        print(path)
+EOF
+)"
+
+[[ -n "${choice:-}" && -e "$choice" ]] || exit 0
+setsid -f xdg-open "$choice" >/dev/null 2>&1

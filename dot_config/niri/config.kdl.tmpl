@@ -103,6 +103,7 @@ binds {
     Mod+Return { spawn "fuzzel" "-b" "f3e1ddff" "-t" "000000ff" "-s" "89023eff" "-S" "ffffffff" \
 	 "--input-color" "000000ff" "-M" "c7d9b7ff"; }
     Super+L { spawn "gtklock"; }
+	 Mod+B { spawn "wlr-which-key"; }
     XF86AudioRaiseVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "0.1+"; }
     XF86AudioLowerVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "0.1-"; }
     XF86AudioMute        allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"; }
