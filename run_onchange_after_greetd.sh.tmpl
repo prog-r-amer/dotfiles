@@ -2,7 +2,16 @@
 # greetd config hash: {{ include "etc/greetd/config.toml" | sha256sum }}
 # niri-wrapped hash: {{ include ".chezmoitemplates/niri-wrapped.sh.tmpl" | sha256sum }}
 set -e
-sudo install -Dm644 "{{ .chezmoi.sourceDir }}/etc/greetd/config.toml" /etc/greetd/config.toml
+
+# systemd distros ship the greeter user as "greetd", others (e.g. Void/Artix) as "_greeter"
+if [ -d /run/systemd/system ]; then
+    greeter_user=greetd
+else
+    greeter_user=_greeter
+fi
+
+sed "s/^user = .*/user = \"${greeter_user}\"/" "{{ .chezmoi.sourceDir }}/etc/greetd/config.toml" \
+    | sudo install -Dm644 /dev/stdin /etc/greetd/config.toml
 
 sudo install -Dm755 /dev/stdin /etc/greetd/niri-wrapped.sh <<'EOF'
 {{ template "niri-wrapped.sh.tmpl" . }}
