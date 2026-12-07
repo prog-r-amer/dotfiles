@@ -1,4 +1,5 @@
 fish_add_path ~/.cargo/bin
+fish_add_path /home/linuxbrew/.linuxbrew/bin
 
 if status is-interactive
     set -Ux MANPAGER 'nvim +Man!'
@@ -25,3 +26,5 @@ set --universal nvm_default_version lts
 {{- if not (stat "/run/systemd/system") }}
 eval "$(keychain --eval --quiet ~/.ssh/id_ed25519)"
 {{- end }}
+
+mise activate fish | source
