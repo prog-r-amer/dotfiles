@@ -32,3 +32,12 @@ menu:
   - key: "r"
     desc: recent files
     cmd: list-my-recent-files
+  - key: "f"
+    desc: focus windows
+    submenu:
+      - key: "s"
+        cmd: sh -c 'id=$(niri msg --json windows | jq -r "[.[] | select(.app_id | test(\"slack\"; \"i\"))].[0].id // empty"); [ -n "$id" ] && niri msg action focus-window --id "$id"'
+        desc: "focus slack"
+      - key: "f"
+        cmd: sh -c 'id=$(niri msg --json windows | jq -r "[.[] | select(.app_id | test(\"firefox\"; \"i\"))].[0].id // empty"); [ -n "$id" ] && niri msg action focus-window --id "$id"'
+        desc: "focus firefox"
