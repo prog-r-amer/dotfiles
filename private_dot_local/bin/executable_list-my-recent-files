@@ -1,35 +1,129 @@
-#!/usr/bin/env bash
-set -euo pipefail
-
-XBEL="${XDG_DATA_HOME:-$HOME/.local/share}/recently-used.xbel"
-[[ -f "$XBEL" ]] || exit 0
-
-choice="$(
-  python3 - "$XBEL" <<'EOF' | fuzzel -d -p "Recent: "
-import sys, xml.etree.ElementTree as ET
+#!/usr/bin/env python3
+import mimetypes
+import os
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-tree = ET.parse(sys.argv[1])
-root = tree.getroot()
-entries = []
+FUZZEL_ARGS = [
+    "fuzzel",
+    "-b", "f3e1ddff",
+    "-t", "000000ff",
+    "-s", "89023eff",
+    "-S", "ffffffff",
+    "--input-color", "000000ff",
+    "-M", "c7d9b7ff",
+    "-d",
+    "-p", "Recent: ",
+    "--with-nth=1",
+    "--accept-nth=2",
+]
 
-for bm in root.findall("bookmark"):
-    href = bm.attrib.get("href", "")
-    if not href.startswith("file://"):
-        continue
-    modified = bm.attrib.get("modified", "")
-    path = unquote(urlparse(href).path)
-    entries.append((modified, path))
 
-# Most recently modified first, deduplicated while preserving order
-entries.sort(key=lambda x: x[0], reverse=True)
-seen = set()
-for _, path in entries:
-    if path not in seen:
-        seen.add(path)
-        print(path)
-EOF
-)"
+def xbel_path() -> Path:
+    data_home = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share"))
+    return data_home / "recently-used.xbel"
 
-[[ -n "${choice:-}" && -e "$choice" ]] || exit 0
-setsid -f xdg-open "$choice" >/dev/null 2>&1
+
+def shorten_path(full_path: str, home: str) -> str:
+    if full_path == home:
+        return "~"
+    if full_path.startswith(home + "/"):
+        parts = full_path[len(home) + 1 :].split("/")
+        if len(parts) == 1:
+            return "~/" + parts[0]
+        short_dirs = [p[:3] for p in parts[:-1]]
+        return "~/" + "/".join(short_dirs) + "/" + parts[-1]
+
+    parts = full_path.split("/")
+    if len(parts) <= 2:
+        return full_path
+    short_parts = [parts[0]] + [p[:3] for p in parts[1:-1]] + [parts[-1]]
+    return "/".join(short_parts)
+
+
+def icon_candidates(full_path: str) -> str:
+    p = Path(full_path)
+    if p.is_dir():
+        return "folder,inode-directory"
+    mime, _ = mimetypes.guess_type(full_path)
+    candidates = []
+    if mime:
+        dash_mime = mime.replace("/", "-")
+        major = mime.split("/", 1)[0]
+        candidates.extend([dash_mime, f"{major}-x-generic"])
+    candidates.append(
+        "text-x-generic" if (mime or "").startswith("text/") else "application-x-generic"
+    )
+    return ",".join(dict.fromkeys(candidates))
+
+
+def build_lines(xbel: Path) -> str:
+    home = str(Path.home())
+    root = ET.parse(xbel).getroot()
+    entries = []
+
+    for bm in root.findall("bookmark"):
+        href = bm.attrib.get("href", "")
+        if not href.startswith("file://"):
+            continue
+        modified = bm.attrib.get("modified", "")
+        path = unquote(urlparse(href).path)
+        entries.append((modified, path))
+
+    entries.sort(key=lambda x: x[0], reverse=True)
+    seen = set()
+    shown = set()
+    lines = []
+
+    for _, full_path in entries:
+        if full_path in seen:
+            continue
+        seen.add(full_path)
+        display = shorten_path(full_path, home)
+        if display in shown:
+            display = f"{display}  ({Path(full_path).parent.name})"
+        shown.add(display)
+        icons = icon_candidates(full_path)
+        lines.append(f"{display}\t{full_path}\0icon\x1f{icons}")
+
+    return "\n".join(lines) + ("\n" if lines else "")
+
+
+def main() -> int:
+    xbel = xbel_path()
+    if not xbel.is_file():
+        return 0
+
+    menu_input = build_lines(xbel)
+    if not menu_input:
+        return 0
+
+    proc = subprocess.run(
+        FUZZEL_ARGS,
+        input=menu_input,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        return 0
+
+    real_path = proc.stdout.strip()
+    if not real_path or not os.path.exists(real_path):
+        return 0
+
+    subprocess.Popen(
+        ["xdg-open", real_path],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
