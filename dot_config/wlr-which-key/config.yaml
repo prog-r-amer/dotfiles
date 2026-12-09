@@ -36,8 +36,8 @@ menu:
     desc: focus windows
     submenu:
       - key: "s"
-        cmd: sh -c 'id=$(niri msg --json windows | jq -r "[.[] | select(.app_id | test(\"slack\"; \"i\"))].[0].id // empty"); [ -n "$id" ] && niri msg action focus-window --id "$id"'
         desc: "focus slack"
+        cmd: focus-or-open "slack" slack
       - key: "f"
-        cmd: sh -c 'id=$(niri msg --json windows | jq -r "[.[] | select(.app_id | test(\"firefox\"; \"i\"))].[0].id // empty"); [ -n "$id" ] && niri msg action focus-window --id "$id"'
         desc: "focus firefox"
+        cmd: focus-or-open "firefox" firefox

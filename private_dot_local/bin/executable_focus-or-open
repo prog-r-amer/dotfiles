@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [ "$#" -lt 2 ]; then
+  echo "Usage: $0 <app_id_regex> <launch_cmd> [args...]" >&2
+  exit 1
+fi
+
+APP_PATTERN="$1"
+shift
+
+WINDOW_ID=$(
+  niri msg --json windows \
+    | jq -r --arg pat "$APP_PATTERN" '[.[] | select(.app_id | test($pat; "i"))].[0].id // empty'
+)
+
+if [ -n "$WINDOW_ID" ]; then
+  niri msg action focus-window --id "$WINDOW_ID"
+else
+  niri msg action spawn -- "$@"
+fi
