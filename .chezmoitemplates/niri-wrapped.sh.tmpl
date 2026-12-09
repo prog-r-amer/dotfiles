@@ -15,7 +15,7 @@ export _JAVA_AWT_WM_NONREPARENTING=1
 
 {{- if stat "/run/systemd/system" }}
 # systemd starts a per-user D-Bus session automatically
-exec niri --session
+exec niri-session
 {{- else }}
 export $(dbus-launch)
 exec niri --session
