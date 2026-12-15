@@ -15,6 +15,7 @@ vim.o.cursorline = true
 vim.o.cursorlineopt = "number"
 vim.opt.ignorecase = true
 vim.opt.smartcase = true
+vim.opt.showbreak = "↪ "
 
 require("config.lazy_plain")
 require("config.autocmds")
