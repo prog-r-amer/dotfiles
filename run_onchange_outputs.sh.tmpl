@@ -1,0 +1,39 @@
+#!/bin/bash
+{{- $script := `#!/bin/sh
+set -eu
+
+UID_NUM=1000
+USER_NAME="pingutz"
+RUNTIME_DIR="/run/user/${UID_NUM}"
+
+WAYLAND_SOCK="$(find "$RUNTIME_DIR" -maxdepth 1 -name 'wayland-*' -type s 2>/dev/null | head -n 1)"
+[ -n "${WAYLAND_SOCK:-}" ] || exit 0
+
+WAYLAND_NAME="$(basename "$WAYLAND_SOCK")"
+
+ONLINE_FILE="$(ls /sys/class/power_supply/AC*/online /sys/class/power_supply/ADP*/online 2>/dev/null | head -n 1)"
+[ -n "${ONLINE_FILE:-}" ] || exit 0
+AC_ONLINE="$(cat "$ONLINE_FILE")"
+
+if [ "$AC_ONLINE" = "1" ]; then
+  ACTION="--off"
+else
+  ACTION="--on"
+fi
+
+su -s /bin/sh "$USER_NAME" -c "XDG_RUNTIME_DIR='$RUNTIME_DIR' WAYLAND_DISPLAY='$WAYLAND_NAME' wlr-randr --output eDP-1 $ACTION"
+` }}
+{{- $rule := `ACTION=="change", SUBSYSTEM=="power_supply", ATTR{type}=="Mains", RUN+="/usr/local/bin/toggle-edp1-power.sh"
+` }}
+# script hash: {{ $script | sha256sum }}
+# rule hash: {{ $rule | sha256sum }}
+set -euo pipefail
+
+sudo install -Dm755 /dev/stdin /usr/local/bin/toggle-edp1-power.sh <<'EOF'
+{{ $script }}EOF
+
+sudo install -Dm644 /dev/stdin /etc/udev/rules.d/99-edp1-power.rules <<'EOF'
+{{ $rule }}EOF
+
+sudo udevadm control --reload-rules
+sudo udevadm trigger --subsystem-match=power_supply
