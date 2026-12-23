@@ -3,7 +3,7 @@ name: Build Neovim container image
 on:
   workflow_dispatch:
   push:
-    branches: [main, ci]
+    branches: [main]
     paths:
       - nvim-config/**
       - .github/workflows/image.yml

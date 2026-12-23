@@ -75,7 +75,8 @@ pkgs.dockerTools.streamLayeredImage {
   '';
 
   config = {
-    Entrypoint = [ "/bin/fish" ];
+    # Cmd, not Entrypoint: devcontainers pass "sleep infinity" as the command
+    Cmd = [ "/bin/fish" ];
     Env = [
       "PATH=/bin"
       "HOME=/root"
