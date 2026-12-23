@@ -34,8 +34,8 @@
 
   # dark inside pi-nvim
   extraConfigLua = ''
-    if vim.g.pi_nvim then
-      vim.cmd.colorscheme("nightfox") -- also sets background=dark
+    if vim.g.pi_nvim_transcript then
+      vim.cmd.colorscheme("carbonfox") -- also sets background=dark
     end
   '';
 
