@@ -32,6 +32,13 @@
     settings.options.terminal_colors = false;
   };
 
+  # dark inside pi-nvim
+  extraConfigLua = ''
+    if vim.g.pi_nvim then
+      vim.cmd.colorscheme("nightfox") -- also sets background=dark
+    end
+  '';
+
   # applied after the colorscheme
   highlightOverride = {
     CursorICanSee = {
