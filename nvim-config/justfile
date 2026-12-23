@@ -1,0 +1,7 @@
+# list recipes
+default:
+    @just --list
+
+# install or update Neovim in your Nix profile
+install:
+    nix-env -f . -i

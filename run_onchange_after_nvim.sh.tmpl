@@ -1,0 +1,8 @@
+#!/bin/bash
+{{- range $pattern := list "*.nix" "nixvim/**/*.{nix,lua}" "queries/**/*.scm" }}
+{{-   range glob (joinPath $.chezmoi.sourceDir "nvim-config" $pattern) }}
+# {{ trimPrefix $.chezmoi.sourceDir . }} hash: {{ include . | sha256sum }}
+{{-   end }}
+{{- end }}
+set -e
+nix-env -f "{{ .chezmoi.sourceDir }}/nvim-config" -i

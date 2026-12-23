@@ -1,0 +1,71 @@
+name: Build Neovim container image
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, ci]
+    paths:
+      - nvim-config/**
+      - .github/workflows/image.yml
+  schedule:
+    - cron: "0 3 * * *" # 03:00 UTC daily
+
+permissions:
+  contents: write # to push the nixvim bump
+  packages: write
+
+concurrency:
+  group: image
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@v31
+
+      - name: Bump nixvim
+        if: github.ref == 'refs/heads/main'
+        run: |
+          rev=$(git ls-remote https://github.com/nix-community/nixvim refs/heads/main | cut -f1)
+          [[ $rev =~ ^[0-9a-f]{40}$ ]]
+          sha=$(nix-prefetch-url --unpack "https://github.com/nix-community/nixvim/archive/$rev.tar.gz")
+          sed -i -E "s#(archive/)[0-9a-f]{40}#\1$rev#; s#(sha256 = \")[^\"]*#\1$sha#" nvim-config/nixvim-src.nix
+
+      - name: Build image
+        run: |
+          # streamLayeredImage builds a script that writes the image to stdout.
+          stream=$(nix-build nvim-config/image.nix --no-out-link)
+          "$stream" | docker load
+
+      - name: Healthcheck
+        run: |
+          # Neovim can exit 0 despite startup errors, so any output fails too.
+          out=$(docker run --rm --entrypoint /bin/nvim nvim-env:latest --headless "+sleep 2" +qa 2>&1) || { echo "$out"; exit 1; }
+          if [ -n "$out" ]; then echo "$out"; exit 1; fi
+
+      - name: Publish to GHCR
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          repo="ghcr.io/${GITHUB_REPOSITORY,,}/nvim"
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for tag in latest "$(date -u +%Y%m%d)"; do
+            docker tag nvim-env:latest "$repo:$tag"
+            docker push "$repo:$tag"
+          done
+
+      # Only reached if the build and publish succeeded.
+      - name: Push nixvim bump
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git diff --quiet -- nvim-config/nixvim-src.nix && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "bump nixvim" -- nvim-config/nixvim-src.nix
+          # main may have moved during the build
+          git pull --rebase origin main
+          git push origin HEAD:main

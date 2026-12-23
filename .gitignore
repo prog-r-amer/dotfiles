@@ -2,3 +2,7 @@ dot_config/nvim/plugin/packer-compiled.lua
 dot_config/fish/*
 !dot_config/fish/config.fish
 .envrc
+
+# nix-build output and logs
+nvim-config/result
+nvim-config/*.log
