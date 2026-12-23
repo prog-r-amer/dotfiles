@@ -36,6 +36,20 @@ let
     ];
   };
 
+  # nix-ld runs prebuilt binaries (VS Code server, Mason, npm/pip downloads)
+  # that expect a loader at the usual FHS path.
+  ldso = pkgs.stdenv.cc.bintools.dynamicLinker;
+  ldsoDir = if pkgs.stdenv.hostPlatform.isx86_64 then "lib64" else "lib";
+  nixLd = pkgs.runCommand "nix-ld-loader" { } ''
+    mkdir -p $out/${ldsoDir}
+    ln -s ${pkgs.nix-ld}/libexec/nix-ld $out/${ldsoDir}/${baseNameOf ldso}
+  '';
+  # libraries those binaries can link against
+  nixLdLibraries = with pkgs; [
+    stdenv.cc.cc zlib zstd bzip2 xz openssl curl libssh libxml2 libsodium
+    acl attr util-linux systemd
+  ];
+
   # Written by hand instead of dockerTools.fakeNss, which can't set root's
   # shell or home directory.
   users = [
@@ -66,6 +80,7 @@ pkgs.dockerTools.streamLayeredImage {
     env
     pkgs.dockerTools.usrBinEnv # /usr/bin/env
     osRelease
+    nixLd
   ] ++ users;
 
   # compilers need a writable /tmp, and root needs a home
@@ -82,6 +97,8 @@ pkgs.dockerTools.streamLayeredImage {
       "HOME=/root"
       "SHELL=/bin/fish"
       "SSL_CERT_FILE=/etc/ssl/certs/ca-bundle.crt"
+      "NIX_LD=${ldso}"
+      "NIX_LD_LIBRARY_PATH=${pkgs.lib.makeLibraryPath nixLdLibraries}"
     ];
   };
 }
