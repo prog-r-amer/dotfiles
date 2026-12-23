@@ -1,3 +1,4 @@
+{{- $is_work := stat "/run/systemd/system" -}}
 # Theming
 font: JetBrainsMono Nerd Font 12
 background: "#282828d0"
@@ -35,9 +36,11 @@ menu:
   - key: "f"
     desc: focus windows
     submenu:
+	 {{- if $is_work}}
       - key: "s"
         desc: "focus slack"
         cmd: focus-or-open "slack" slack
+	{{- end }}
       - key: "f"
         desc: "focus firefox"
         cmd: focus-or-open "firefox" firefox
