@@ -37,6 +37,9 @@
     if vim.g.pi_nvim_transcript then
 	 	vim.g.clipboard = "osc52"
       vim.cmd.colorscheme("carbonfox") -- also sets background=dark
+      -- hide markdown syntax such as ``` in normal mode, including on the cursor line
+      vim.opt.conceallevel = 2
+      vim.opt.concealcursor = "n"
     end
   '';
 

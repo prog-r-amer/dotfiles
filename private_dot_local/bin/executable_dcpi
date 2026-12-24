@@ -1,0 +1,33 @@
+#!/bin/sh
+# Run pi-nvim-transcript with my Neovim inside a project's devcontainer,
+# without adding any files to the project.
+# Usage, from the project root: dcpi [args for pi-nvim-transcript]
+set -eu
+
+engine=${CONTAINER_ENGINE:-docker}
+image=ghcr.io/prog-r-amer/dotfiles/nvim:latest
+# one volume per project: its agent can write to it
+vol=nvim-nix-$(basename "$PWD")
+
+# Fill the volume from the image, only when it doesn't exist yet. Running it
+# again would execute a binary that the devcontainer may have changed.
+# To update Neovim, remove the devcontainer and this volume.
+"$engine" volume inspect "$vol" >/dev/null 2>&1 ||
+  "$engine" run --rm --pull=always --network none -v "$vol:/nix" "$image" /bin/true
+
+devcontainer up --docker-path "$engine" --workspace-folder . \
+  --mount "type=volume,source=$vol,target=/nix,external=true"
+
+# shellcheck disable=SC2016 # expands inside the container
+exec devcontainer exec --docker-path "$engine" --workspace-folder . sh -c '
+  if [ ! -x /nix/nvim-env/bin/nvim ]; then
+    echo "dcpi: no Neovim in /nix; remove this devcontainer and its nvim-nix volume, then retry" >&2
+    exit 1
+  fi
+  mkdir -p "$HOME/.local/bin"
+  ln -sf /nix/nvim-env/bin/nvim "$HOME/.local/bin/nvim"
+  export PATH="$HOME/.local/bin:$PATH:/nix/nvim-env/bin"
+  command -v pi-nvim-transcript >/dev/null ||
+    npm install -g --prefix "$HOME/.local" --ignore-scripts @prog-r-amer/pi-nvim-transcript
+  exec pi-nvim-transcript "$@"
+' dcpi "$@"

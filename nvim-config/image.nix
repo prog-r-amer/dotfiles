@@ -87,6 +87,9 @@ pkgs.dockerTools.streamLayeredImage {
   extraCommands = ''
     mkdir -m 1777 tmp
     mkdir -m 700 root
+    # stable path for dcpi, which mounts only /nix into other containers
+    mkdir -p nix
+    ln -s ${env} nix/nvim-env
   '';
 
   config = {
