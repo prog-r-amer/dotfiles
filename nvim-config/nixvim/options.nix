@@ -32,9 +32,10 @@
     settings.options.terminal_colors = false;
   };
 
-  # dark inside pi-nvim
+  # pi-nvim-transcript-settings
   extraConfigLua = ''
     if vim.g.pi_nvim_transcript then
+	 	vim.g.clipboard = "osc52"
       vim.cmd.colorscheme("carbonfox") -- also sets background=dark
     end
   '';
