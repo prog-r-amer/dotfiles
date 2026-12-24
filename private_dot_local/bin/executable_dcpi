@@ -9,11 +9,51 @@ image=ghcr.io/prog-r-amer/dotfiles/nvim:latest
 # one volume per project: its agent can write to it
 vol=nvim-nix-$(basename "$PWD")
 
-# Fill the volume from the image, only when it doesn't exist yet. Running it
-# again would execute a binary that the devcontainer may have changed.
-# To update Neovim, remove the devcontainer and this volume.
-"$engine" volume inspect "$vol" >/dev/null 2>&1 ||
-  "$engine" run --rm --pull=always --network none -v "$vol:/nix" "$image" /bin/true
+confirm() {
+  printf 'dcpi: %s [y/N] ' "$1" >&2
+  read -r answer && [ "$answer" = y ]
+}
+
+# Offline: carry on with the image we already have.
+"$engine" pull -q "$image" >/dev/null ||
+  echo "dcpi: could not check for a new image" >&2
+new=$("$engine" image inspect -f '{{.Id}}' "$image")
+# The label is set here on the host, so the container can't fake it.
+old=$("$engine" volume inspect -f '{{index .Labels "dcpi.image"}}' "$vol" 2>/dev/null) ||
+  old=none
+
+# Refill only by replacing the volume: filling it again would execute a binary
+# that the devcontainer may have changed.
+if [ "$old" != "$new" ] && { [ "$old" = none ] ||
+  confirm "new Neovim image. Update? This recreates the devcontainer."; }; then
+  # check the image first, so a broken one doesn't replace a working volume
+  "$engine" run --rm --network none "$new" /bin/test -x /nix/nvim-env/bin/nvim || {
+    echo "dcpi: $image has no Neovim, not using it" >&2
+    exit 1
+  }
+  if [ "$old" != none ]; then
+    for c in $("$engine" ps -aq --filter "volume=$vol"); do
+      "$engine" rm -f "$c" >/dev/null
+    done
+    "$engine" volume rm "$vol" >/dev/null
+  fi
+  "$engine" volume create --label "dcpi.image=$new" "$vol" >/dev/null
+  "$engine" run --rm --network none -v "$vol:/nix" "$new" /bin/true || {
+    "$engine" volume rm "$vol" >/dev/null
+    exit 1
+  }
+fi
+
+# --mount only applies to new containers, so one without the volume is useless
+for c in $("$engine" ps -aq --filter "label=devcontainer.local_folder=$PWD"); do
+  case " $("$engine" inspect -f '{{range .Mounts}}{{.Name}} {{end}}' "$c") " in
+  *" $vol "*) ;;
+  *)
+    confirm "devcontainer has no Neovim volume. Remove it?" || exit 1
+    "$engine" rm -f "$c" >/dev/null
+    ;;
+  esac
+done
 
 devcontainer up --docker-path "$engine" --workspace-folder . \
   --mount "type=volume,source=$vol,target=/nix,external=true"
