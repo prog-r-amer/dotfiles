@@ -1,5 +1,5 @@
 # pinned; bump rev and sha256 together to update Neovim and all plugins
 fetchTarball {
-  url = "https://github.com/nix-community/nixvim/archive/12e8f8b1de16e641ba308d9f8988bb36e30c6451.tar.gz";
-  sha256 = "1q9ylxpap1w4kni3iahchilbfmfcndam5h3b146103hr5k3wbid8";
+  url = "https://github.com/nix-community/nixvim/archive/95c4b37468f1e14f2427204164f126632e1edc33.tar.gz";
+  sha256 = "17dimm7b77l9k8z3mpjnn4z0g2yi7ig5rj8yr065cc28fhrjl5rx";
 }
